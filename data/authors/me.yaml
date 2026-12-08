@@ -5,7 +5,7 @@ name:
   display: "Yang Xu"
   given: "Yang"
   family: "Xu"
-  pronunciation: "Yang Xu"
+  pronunciation: ""
   pronouns: "he/him"
 status:
   icon: "🎓"
@@ -20,6 +20,7 @@ links:
     label: "E-mail Me"
   - icon: "brands/github"
     url: "https://github.com/XY3255095840"
+    label: "GitHub"
 education:
   - degree: "BSc in Information and Computational Science"
     institution: "South China Normal University"
@@ -92,21 +93,21 @@ languages:
 
 
 
-awards: 
+awards:
   - title: "Gold Award (1st Place)"
-    icon: "fas/trophy"
+    icon: "hero/trophy"
     awarder: "Greater Bay Area 'AI for Science' Technology Competition"
     date: "2025-10-01"
-    summary: "Ranked 1st among nearly 400 competing teams. Designed a Feature-Modulated Neural Network (FMNN)  based on Physics-Informed Neural Networks (PINNs) to effectively solve high-frequency PDEs. Invited to present this research at the 2025 Hunan-Guangdong Joint Annual Conference on Computational Mathematics."
+    summary: "Ranked 1st among nearly 400 competing teams. Designed a Feature-Modulated Neural Network (FMNN) based on Physics-Informed Neural Networks (PINNs) to effectively solve high-frequency PDEs. Invited to present this research at the 2025 Hunan-Guangdong Joint Annual Conference on Computational Mathematics."
 
   - title: "Silver Award (2nd Place)"
-    icon: fas/award
+    icon: "hero/star"
     awarder: "Winter School on Artificial Intelligence and Quantum Technology"
     date: "2026-01-01"
     summary: "Completed the research project 'Quantum Learning Representation and Optimization for Multimodal Tasks.' Identified the feature dimension bottleneck in quantum-classical hybrid deep learning architectures and innovatively designed a hybrid data-reupload architecture (HYDRA). This approach enabled distributed computing and significantly improved the representation capacity of quantum circuits."
 
   - title: "National Second Prize"
-    icon: fas/award
+    icon: "hero/academic-cap"
     awarder: "CUMCM"
     date: "2025-10-01"
-    # summary: "Constructed comprehensive mathematical models to address complex problems. Applied advanced computational algorithms and optimization methods, conducted data analysis, and co-authored a professional technical paper."
+    summary: "Constructed comprehensive mathematical models to address complex problems. Applied advanced computational algorithms and optimization methods, conducted data analysis, and co-authored a professional technical paper."

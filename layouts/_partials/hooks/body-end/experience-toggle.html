@@ -1,13 +1,55 @@
 {{ if .IsHome }}
 <style>
+  .experience-disclosure {
+    margin-top: 1.5rem;
+  }
   .experience-disclosure > summary {
-    width: fit-content;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 3rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    background: rgba(99, 102, 241, 0.06);
     cursor: pointer;
-    padding: 0.5rem 0;
+    user-select: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .experience-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .experience-disclosure > summary:hover {
+    background: rgba(99, 102, 241, 0.13);
+    border-color: rgba(99, 102, 241, 0.5);
+    transform: translateY(-1px);
+  }
+  .dark .experience-disclosure > summary {
+    border-color: rgba(129, 140, 248, 0.3);
+    background: rgba(129, 140, 248, 0.1);
+  }
+  .dark .experience-disclosure > summary:hover {
+    background: rgba(129, 140, 248, 0.18);
+    border-color: rgba(129, 140, 248, 0.55);
+  }
+  @media (min-width: 640px) {
+    .experience-disclosure > summary {
+      margin-left: 4rem;
+    }
   }
   .experience-disclosure > summary:focus-visible {
     outline: 2px solid currentColor;
-    outline-offset: 4px;
+    outline-offset: 3px;
+  }
+  .experience-disclosure .experience-chevron {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .experience-disclosure[open] .experience-chevron {
+    transform: rotate(180deg);
   }
   .experience-disclosure .experience-collapse,
   .experience-disclosure[open] .experience-expand {
@@ -22,7 +64,7 @@
 </style>
 <script>
   (() => {
-    const timeline = document.querySelector('#section-resume-experience .space-y-8');
+    const timeline = document.querySelector('#experience .space-y-8, #section-resume-experience .space-y-8');
     if (!timeline || timeline.children.length < 2) return;
 
     const items = Array.from(timeline.children).slice(1);
@@ -30,14 +72,28 @@
     disclosure.className = 'experience-disclosure';
 
     const summary = document.createElement('summary');
-    summary.className = 'text-sm font-medium text-primary-600 dark:text-primary-400';
+    summary.className = 'text-sm font-medium text-primary-600 dark:text-primary-300';
+
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 20 20');
+    chevron.setAttribute('fill', 'currentColor');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.classList.add('experience-chevron');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('clip-rule', 'evenodd');
+    path.setAttribute('d', 'M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z');
+    chevron.append(path);
+
     const expandLabel = document.createElement('span');
     expandLabel.className = 'experience-expand';
-    expandLabel.textContent = 'Show all experience';
+    expandLabel.textContent = `Show ${items.length} more experiences`;
+
     const collapseLabel = document.createElement('span');
     collapseLabel.className = 'experience-collapse';
     collapseLabel.textContent = 'Show less';
-    summary.append(expandLabel, collapseLabel);
+
+    summary.append(expandLabel, collapseLabel, chevron);
 
     const remaining = document.createElement('div');
     remaining.className = 'space-y-8';

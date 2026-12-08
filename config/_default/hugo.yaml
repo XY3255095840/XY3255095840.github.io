@@ -4,8 +4,8 @@
 # This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
 
 # Website name (set in params.yaml under hugoblox.branding.name)
-title: ''
-baseURL: 'https://example.com/' # Website URL
+title: 'Yang Xu'
+baseURL: 'https://xy3255095840.github.io/' # Website URL
 
 ############################
 ## LANGUAGE

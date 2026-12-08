@@ -1,17 +1,17 @@
 hugoblox:
   schema: "2.0"
   identity:
-    name: YangXu
+    name: Yang Xu
     type: person
     tagline: AI researcher
-    description: Yang Xu is a undergraduate student majoring in Information and Computational Science at South China Normal University, focusing on Deep Learning.
+    description: Yang Xu is an undergraduate student majoring in Information and Computational Science at South China Normal University, focusing on Deep Learning.
   theme:
     mode: system
     pack: default
     colors:
-      primary: red
+      primary: indigo
       secondary: ""
-      neutral: ""
+      neutral: slate
   typography:
     font: sans
     size: md

@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Custom Visual & Layout Upgrades
+   ========================================================================== */
+
+/* Smooth anchor scrolling with sticky header offset */
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+/* ==========================================================================
+   Hero & Avatar Polish
+   ========================================================================== */
+#about img.avatar,
+#section-resume-biography img.avatar {
+  box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.35);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+#about img.avatar:hover,
+#section-resume-biography img.avatar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.45);
+}
+
+/* Keep avatar well-proportioned on small mobile viewports */
+@media (max-width: 639px) {
+  #about img.avatar,
+  #section-resume-biography img.avatar {
+    width: 11.5rem !important;
+    height: 11.5rem !important;
+  }
+}
+
+/* ==========================================================================
+   Recent Activities (#news) — Clean News / Timeline Card Layout
+   ========================================================================== */
+#news > .flex,
+#news > div:not(.home-section-bg) {
+  max-width: 56rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#news .prose {
+  max-width: 100%;
+  width: 100%;
+}
+
+#news .prose ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#news .prose ul > li {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0.9rem 1.15rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  line-height: 1.65;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+#news .prose ul > li::before {
+  display: none;
+}
+
+#news .prose ul > li:hover {
+  border-color: rgba(99, 102, 241, 0.38);
+  background: rgba(255, 255, 255, 0.98);
+  transform: translateX(2px);
+}
+
+.dark #news .prose ul > li {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: none;
+}
+
+.dark #news .prose ul > li:hover {
+  border-color: rgba(129, 140, 248, 0.35);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+/* First <strong> inside each news item is the date badge (e.g., 2026.09) */
+#news .prose ul > li > strong:first-child {
+  display: table;
+  min-width: 4.9rem;
+  margin-bottom: 0.45rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 9999px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: rgb(67, 56, 202);
+  background: rgba(99, 102, 241, 0.11);
+  border: 1px solid rgba(99, 102, 241, 0.18);
+}
+
+.dark #news .prose ul > li > strong:first-child {
+  color: rgb(165, 180, 252);
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(129, 140, 248, 0.28);
+}
+
+@media (min-width: 640px) {
+  #news .prose ul > li {
+    padding-left: 7.25rem;
+  }
+
+  #news .prose ul > li > strong:first-child {
+    position: absolute;
+    left: 1.15rem;
+    top: 0.98rem;
+    margin-bottom: 0;
+  }
+}
+
+/* ==========================================================================
+   Awards (#awards) — Harmonized Width & Card Elevation
+   ========================================================================== */
+#awards > div:not(.home-section-bg) {
+  max-width: 56rem !important;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  #awards > div:not(.home-section-bg) {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  #awards > div:not(.home-section-bg) {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+#awards .w-full.flex.flex-col.gap-6 > div {
+  border-radius: 0.85rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#awards .w-full.flex.flex-col.gap-6 > div:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.15);
+}
+
+.dark #awards .w-full.flex.flex-col.gap-6 > div {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.dark #awards .w-full.flex.flex-col.gap-6 > div:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(129, 140, 248, 0.35);
+}
+
+#awards h5 > span:first-child {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  background: rgba(99, 102, 241, 0.1);
+  flex-shrink: 0;
+}
+
+.dark #awards h5 > span:first-child {
+  background: rgba(129, 140, 248, 0.14);
+}
+
+/* ==========================================================================
+   Publications (#publications) — Card Presentation & Alignment
+   ========================================================================== */
+#publications .pub-list-item,
+#publications .view-citation {
+  max-width: 52rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-left: 3px solid rgb(99, 102, 241);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#publications .pub-list-item:hover,
+#publications .view-citation:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.16);
+}
+
+.dark #publications .pub-list-item,
+.dark #publications .view-citation {
+  border-color: rgba(255, 255, 255, 0.08);
+  border-left-color: rgb(129, 140, 248);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: none;
+}
+
+.dark #publications .pub-list-item:hover,
+.dark #publications .view-citation:hover {
+  background: rgba(255, 255, 255, 0.045);
+}

@@ -1,15 +1,20 @@
 # Navigation Links
-#   To link a homepage widget, specify the URL as a hash `#` followed by the filename of the
-  #     desired widget in your `content/home/` folder.
-  #   The weight parameter defines the order that the links will appear in.
+#   To link a homepage widget, specify the URL as a hash `#` followed by the section `id`.
+#   The weight parameter defines the order that the links will appear in.
 
-# main:
-#   - name: Home
-#     url: /
-#     weight: 10
-  # - name: Blog
-  #   url: blog/
-  #   weight: 20
-  # - name: Uses
-  #   url: uses/
-  #   weight: 30
+main:
+  - name: About
+    url: /#about
+    weight: 10
+  - name: Activities
+    url: /#news
+    weight: 20
+  - name: Experience
+    url: /#experience
+    weight: 30
+  - name: Awards
+    url: /#awards
+    weight: 40
+  - name: Publications
+    url: /#publications
+    weight: 50
