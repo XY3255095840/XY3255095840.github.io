@@ -858,30 +858,39 @@
           master.gain.setValueAtTime(0.0001, ac.currentTime);
           master.connect(ac.destination);
 
+          // Soft safety limiter so raised levels stay silky with zero clipping
+          const limiter = ac.createDynamicsCompressor();
+          limiter.threshold.setValueAtTime(-12, ac.currentTime);
+          limiter.knee.setValueAtTime(18, ac.currentTime);
+          limiter.ratio.setValueAtTime(3, ac.currentTime);
+          limiter.attack.setValueAtTime(0.01, ac.currentTime);
+          limiter.release.setValueAtTime(0.22, ac.currentTime);
+          limiter.connect(master);
+
           bus = ac.createGain();
           bus.gain.setValueAtTime(1.0, ac.currentTime);
 
           // Dry / velvet reverb parallel mix
           const dry = ac.createGain();
-          dry.gain.setValueAtTime(0.56, ac.currentTime);
+          dry.gain.setValueAtTime(0.62, ac.currentTime);
           const wet = ac.createGain();
-          wet.gain.setValueAtTime(0.44, ac.currentTime);
+          wet.gain.setValueAtTime(0.48, ac.currentTime);
           const reverb = buildReverb(ac, 2.7, 2.9);
 
           bus.connect(dry);
-          dry.connect(master);
+          dry.connect(limiter);
           bus.connect(reverb);
           reverb.connect(wet);
-          wet.connect(master);
+          wet.connect(limiter);
 
           // 1. Warm Contemplative Ambient Pad (Open Suspended D2 · A2 · E3 · A3)
           padFilter = ac.createBiquadFilter();
           padFilter.type = 'lowpass';
-          padFilter.frequency.setValueAtTime(280, ac.currentTime);
+          padFilter.frequency.setValueAtTime(340, ac.currentTime);
           padFilter.Q.setValueAtTime(0.65, ac.currentTime);
 
           const padGain = ac.createGain();
-          padGain.gain.setValueAtTime(0.088, ac.currentTime);
+          padGain.gain.setValueAtTime(0.19, ac.currentTime);
           padFilter.connect(padGain);
           padGain.connect(bus);
 
@@ -1025,7 +1034,7 @@
             fadeOut(0.35, true);
           } else {
             fadeIn(0.65);
-            playNote(440, 0.032, 1.15);
+            playNote(440, 0.072, 1.15);
           }
         }
 
@@ -1068,7 +1077,7 @@
           const scale = [587.33, 659.25, 739.99, 880.0, 987.77]; // D major pentatonic high
           const norm = (((angleRad % Math.PI) + Math.PI) % Math.PI) / Math.PI;
           const freq = scale[Math.min(scale.length - 1, Math.floor(norm * scale.length))];
-          playNote(freq, 0.02, 0.24, 1);
+          playNote(freq, 0.052, 0.24, 1);
         }
 
         // Beat 2: Crystalline water-harmonic when clicking to disturb PDE wave field
@@ -1077,14 +1086,14 @@
           const scale = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33]; // D4–D5 pentatonic
           const norm = Math.max(0, Math.min(0.999, (nx + 1.1) / 2.2));
           const freq = scale[Math.floor(norm * scale.length)];
-          playNote(freq, 0.058, 1.75, 2);
+          playNote(freq, 0.135, 1.75, 2);
         }
 
         // Beat 4: Deep warm causal bell when clicking the 3D World Sphere
         function playCausalBell() {
           if (!enabled || !ac || ac.state !== 'running') return;
-          playNote(146.83, 0.068, 2.6, 2); // D3 + D4
-          setTimeout(() => playNote(220.0, 0.042, 2.2, 1.5), 45); // A3 + E4 fifth
+          playNote(146.83, 0.155, 2.6, 2); // D3 + D4
+          setTimeout(() => playNote(220.0, 0.095, 2.2, 1.5), 45); // A3 + E4 fifth
         }
 
         // Subtle breath harmonic when crossing smoothly into a new chapter
@@ -1094,7 +1103,7 @@
           if (nowMs - lastChapterMs < 950) return;
           lastChapterMs = nowMs;
           const notes = [293.66, 329.63, 369.99, 440.0, 587.33, 293.66];
-          playNote(notes[idx % notes.length], 0.018, 1.35, 1);
+          playNote(notes[idx % notes.length], 0.042, 1.35, 1);
         }
 
         // Continuous frame-rate parameter steering (click/zipper-free via setTargetAtTime)
@@ -1103,21 +1112,21 @@
           const now = ac.currentTime;
 
           // Pad warmth breathes gently across chapters
-          const chapterCutoff = 240 + Math.sin(Math.min(1, smoothT / 5) * Math.PI) * 340 + hold * 180;
+          const chapterCutoff = 310 + Math.sin(Math.min(1, smoothT / 5) * Math.PI) * 390 + hold * 210;
           padFilter.frequency.setTargetAtTime(chapterCutoff, now, 0.16);
 
           // Beat 1 perturbation hum
-          const oTarget = Math.max(0.0001, b1 * ptrWaveStrength * 0.016);
+          const oTarget = Math.max(0.0001, b1 * ptrWaveStrength * 0.045);
           orderGain.gain.setTargetAtTime(oTarget, now, 0.09);
           orderOscB.frequency.setTargetAtTime(294.4 + ptrWaveStrength * 3.8, now, 0.12);
 
           // Beat 3 hold chord swell
-          const dTarget = Math.max(0.0001, b3 * hold * 0.048);
+          const dTarget = Math.max(0.0001, b3 * hold * 0.115);
           depthGain.gain.setTargetAtTime(dTarget, now, 0.12);
-          depthFilter.frequency.setTargetAtTime(260 + hold * 700, now, 0.14);
+          depthFilter.frequency.setTargetAtTime(300 + hold * 780, now, 0.14);
 
           // Beat 4 quiet stillness resonance singing-bowl shimmer
-          const rTarget = Math.max(0.0001, b4 * resonance * 0.03);
+          const rTarget = Math.max(0.0001, b4 * resonance * 0.075);
           resGain.gain.setTargetAtTime(rTarget, now, 0.14);
         }
 
