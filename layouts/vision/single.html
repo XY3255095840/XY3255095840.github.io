@@ -123,8 +123,18 @@
       transform: translateX(-3px);
     }
 
+    .chrome-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .sound-toggle,
     .lang-toggle {
       appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.48rem;
       background: rgba(244, 224, 226, 0.03);
       border: 1px solid rgba(244, 224, 226, 0.16);
       border-radius: 999px;
@@ -139,10 +149,59 @@
       transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
     }
 
+    .sound-toggle:hover,
     .lang-toggle:hover {
       color: var(--ink);
       border-color: rgba(230, 174, 182, 0.34);
       background: rgba(230, 174, 182, 0.06);
+    }
+
+    .sound-toggle.is-on {
+      color: var(--accent);
+      border-color: rgba(230, 174, 182, 0.36);
+      background: rgba(230, 174, 182, 0.07);
+    }
+
+    .sound-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 10px;
+    }
+
+    .sound-bars span {
+      display: block;
+      width: 1.5px;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0.55;
+      transition: height 0.3s ease, opacity 0.3s ease;
+    }
+
+    .sound-toggle.is-on .sound-bars span {
+      opacity: 0.95;
+      animation: soundWave 1.55s ease-in-out infinite;
+    }
+
+    .sound-toggle.is-on .sound-bars span:nth-child(1) {
+      height: 5px;
+      animation-delay: 0s;
+    }
+
+    .sound-toggle.is-on .sound-bars span:nth-child(2) {
+      height: 10px;
+      animation-delay: 0.25s;
+    }
+
+    .sound-toggle.is-on .sound-bars span:nth-child(3) {
+      height: 6px;
+      animation-delay: 0.5s;
+    }
+
+    @keyframes soundWave {
+      0%, 100% { transform: scaleY(0.42); }
+      50% { transform: scaleY(1); }
     }
 
     /* Right-edge quiet chapter rail */
@@ -495,6 +554,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .scroll-line { animation: none; }
+      .sound-toggle.is-on .sound-bars span { animation: none; }
       .editorial-block { transition: none; opacity: 1; transform: none; }
     }
   </style>
@@ -508,7 +568,13 @@
       <span class="arrow" aria-hidden="true">←</span>
       <span>Yang Xu</span>
     </a>
-    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中文</button>
+    <div class="chrome-actions">
+      <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Toggle ambient sound">
+        <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="sound-label">Sound</span>
+      </button>
+      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中文</button>
+    </div>
   </header>
 
   <nav class="chapter-rail" aria-label="Vision chapters">
@@ -653,6 +719,9 @@
       const COPY = {
         en: {
           toggle: '中文',
+          sound_on: 'Sound',
+          sound_off: 'Muted',
+          sound_ready: 'Sound',
           scroll_cue: 'Scroll',
           c0_tag: 'VISION · YANG XU',
           c0_title: 'Toward <em>Genuine</em> Intelligence.',
@@ -689,6 +758,9 @@
         },
         zh: {
           toggle: 'EN',
+          sound_on: '声音',
+          sound_off: '静音',
+          sound_ready: '声音',
           scroll_cue: '向下滚动',
           c0_tag: 'VISION · 徐炀',
           c0_title: '追寻<em>真正的</em>智能。',
@@ -727,8 +799,353 @@
 
       let lang = 'en';
       const langToggle = document.getElementById('lang-toggle');
+      const soundToggle = document.getElementById('sound-toggle');
+      const soundLabelEl = document.getElementById('sound-label');
       const telemetryStateEl = document.getElementById('telemetry-state');
       const telemetryHintEl = document.getElementById('telemetry-hint');
+
+      /* =====================================================================
+         Generative Web Audio Soundscape (Zero external files, physical sync)
+         ===================================================================== */
+      const SoundEngine = (() => {
+        let ac = null;
+        let master = null;
+        let bus = null;
+        let padFilter = null;
+        let orderGain = null;
+        let orderOscA = null;
+        let orderOscB = null;
+        let depthGain = null;
+        let depthFilter = null;
+        let resGain = null;
+        let enabled = false;
+        let userMuted = false;
+        let suspendTimer = null;
+        let lastLockMs = 0;
+        let lastChapterMs = 0;
+
+        function buildReverb(audioCtx, duration = 2.6, decay = 2.8) {
+          const sr = audioCtx.sampleRate;
+          const length = Math.floor(sr * duration);
+          const impulse = audioCtx.createBuffer(2, length, sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            let last = 0;
+            for (let i = 0; i < length; i++) {
+              const white = Math.random() * 2 - 1;
+              // Soft one-pole lowpass noise for velvety dark-room warmth
+              last = last * 0.72 + white * 0.28;
+              const env = Math.pow(1 - i / length, decay);
+              data[i] = last * env;
+            }
+          }
+          const conv = audioCtx.createConvolver();
+          conv.buffer = impulse;
+          return conv;
+        }
+
+        function init() {
+          if (ac) return true;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          try {
+            ac = new AudioCtx();
+          } catch {
+            return false;
+          }
+
+          master = ac.createGain();
+          master.gain.setValueAtTime(0.0001, ac.currentTime);
+          master.connect(ac.destination);
+
+          bus = ac.createGain();
+          bus.gain.setValueAtTime(1.0, ac.currentTime);
+
+          // Dry / velvet reverb parallel mix
+          const dry = ac.createGain();
+          dry.gain.setValueAtTime(0.56, ac.currentTime);
+          const wet = ac.createGain();
+          wet.gain.setValueAtTime(0.44, ac.currentTime);
+          const reverb = buildReverb(ac, 2.7, 2.9);
+
+          bus.connect(dry);
+          dry.connect(master);
+          bus.connect(reverb);
+          reverb.connect(wet);
+          wet.connect(master);
+
+          // 1. Warm Contemplative Ambient Pad (Open Suspended D2 · A2 · E3 · A3)
+          padFilter = ac.createBiquadFilter();
+          padFilter.type = 'lowpass';
+          padFilter.frequency.setValueAtTime(280, ac.currentTime);
+          padFilter.Q.setValueAtTime(0.65, ac.currentTime);
+
+          const padGain = ac.createGain();
+          padGain.gain.setValueAtTime(0.088, ac.currentTime);
+          padFilter.connect(padGain);
+          padGain.connect(bus);
+
+          // Slow 9-second breathing LFO on pad filter
+          const lfo = ac.createOscillator();
+          const lfoDepth = ac.createGain();
+          lfo.frequency.setValueAtTime(0.11, ac.currentTime);
+          lfoDepth.gain.setValueAtTime(52, ac.currentTime);
+          lfo.connect(lfoDepth);
+          lfoDepth.connect(padFilter.frequency);
+          lfo.start();
+
+          const padNotes = [
+            { f: 73.42, type: 'sine', g: 0.32 },     // D2
+            { f: 110.00, type: 'sine', g: 0.22 },    // A2
+            { f: 164.81, type: 'triangle', g: 0.09 },// E3
+            { f: 220.00, type: 'sine', g: 0.075 }    // A3
+          ];
+          padNotes.forEach(({ f, type, g }) => {
+            const osc = ac.createOscillator();
+            const vg = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, ac.currentTime);
+            vg.gain.setValueAtTime(g, ac.currentTime);
+            osc.connect(vg);
+            vg.connect(padFilter);
+            osc.start();
+          });
+
+          // 2. Beat 1 — Subtle string harmonic hum when perturbing the waveform
+          orderGain = ac.createGain();
+          orderGain.gain.setValueAtTime(0.0001, ac.currentTime);
+          const orderFilter = ac.createBiquadFilter();
+          orderFilter.type = 'lowpass';
+          orderFilter.frequency.setValueAtTime(760, ac.currentTime);
+          orderGain.connect(orderFilter);
+          orderFilter.connect(bus);
+
+          orderOscA = ac.createOscillator();
+          orderOscB = ac.createOscillator();
+          orderOscA.type = 'sine';
+          orderOscB.type = 'sine';
+          orderOscA.frequency.setValueAtTime(293.66, ac.currentTime); // D4
+          orderOscB.frequency.setValueAtTime(294.75, ac.currentTime); // soft beating pair
+          orderOscA.connect(orderGain);
+          orderOscB.connect(orderGain);
+          orderOscA.start();
+          orderOscB.start();
+
+          // 3. Beat 3 — Warm expansive chord swell on Press & Hold
+          depthFilter = ac.createBiquadFilter();
+          depthFilter.type = 'lowpass';
+          depthFilter.frequency.setValueAtTime(260, ac.currentTime);
+          depthGain = ac.createGain();
+          depthGain.gain.setValueAtTime(0.0001, ac.currentTime);
+          depthFilter.connect(depthGain);
+          depthGain.connect(bus);
+
+          [110.0, 164.81, 185.0, 246.94].forEach((f, idx) => { // A2 · E3 · F#3 · B3
+            const osc = ac.createOscillator();
+            const vg = ac.createGain();
+            osc.type = idx < 2 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(f, ac.currentTime);
+            vg.gain.setValueAtTime(idx < 2 ? 0.28 : 0.14, ac.currentTime);
+            osc.connect(vg);
+            vg.connect(depthFilter);
+            osc.start();
+          });
+
+          // 4. Beat 4 — Warm singing-bowl resonance hum when resting near the sphere
+          resGain = ac.createGain();
+          resGain.gain.setValueAtTime(0.0001, ac.currentTime);
+          const resFilter = ac.createBiquadFilter();
+          resFilter.type = 'lowpass';
+          resFilter.frequency.setValueAtTime(1150, ac.currentTime);
+          resGain.connect(resFilter);
+          resFilter.connect(bus);
+
+          [220.0, 329.63, 369.99, 440.9].forEach((f, idx) => { // A3 · E4 · F#4 · A4*
+            const osc = ac.createOscillator();
+            const vg = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, ac.currentTime);
+            vg.gain.setValueAtTime(idx === 0 ? 0.3 : 0.18, ac.currentTime);
+            osc.connect(vg);
+            vg.connect(resGain);
+            osc.start();
+          });
+
+          return true;
+        }
+
+        function syncUI() {
+          const dict = COPY[lang];
+          soundToggle.classList.toggle('is-on', enabled);
+          soundToggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+          if (enabled) {
+            soundLabelEl.textContent = dict.sound_on;
+          } else {
+            soundLabelEl.textContent = userMuted ? dict.sound_off : dict.sound_ready;
+          }
+        }
+
+        function fadeIn(duration = 1.8) {
+          if (!init()) return;
+          if (suspendTimer) {
+            clearTimeout(suspendTimer);
+            suspendTimer = null;
+          }
+          enabled = true;
+          userMuted = false;
+          syncUI();
+          const now = ac.currentTime;
+          if (ac.state === 'suspended') ac.resume();
+          master.gain.cancelScheduledValues(now);
+          master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+          master.gain.linearRampToValueAtTime(1.0, now + duration);
+        }
+
+        function fadeOut(duration = 0.38, byUser = true) {
+          enabled = false;
+          if (byUser) userMuted = true;
+          syncUI();
+          if (!ac || !master) return;
+          const now = ac.currentTime;
+          master.gain.cancelScheduledValues(now);
+          master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+          master.gain.linearRampToValueAtTime(0.0001, now + duration);
+          suspendTimer = setTimeout(() => {
+            if (!enabled && ac && ac.state === 'running') ac.suspend();
+          }, Math.round(duration * 1000) + 80);
+        }
+
+        function unlockOnFirstGesture() {
+          if (enabled || userMuted) return;
+          fadeIn(1.85);
+        }
+
+        function toggle() {
+          if (enabled) {
+            fadeOut(0.35, true);
+          } else {
+            fadeIn(0.65);
+            playNote(440, 0.032, 1.15);
+          }
+        }
+
+        function playNote(freq, peak = 0.05, duration = 1.4, harmonicRatio = 2) {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.014);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(g);
+          g.connect(bus);
+          osc.start(now);
+          osc.stop(now + duration + 0.06);
+
+          if (harmonicRatio > 1) {
+            const hOsc = ac.createOscillator();
+            const hGain = ac.createGain();
+            hOsc.type = 'sine';
+            hOsc.frequency.setValueAtTime(freq * harmonicRatio, now);
+            hGain.gain.setValueAtTime(0.0001, now);
+            hGain.gain.linearRampToValueAtTime(peak * 0.22, now + 0.02);
+            hGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.65);
+            hOsc.connect(hGain);
+            hGain.connect(bus);
+            hOsc.start(now);
+            hOsc.stop(now + duration * 0.7);
+          }
+        }
+
+        // Beat 2: Whisper-delicate glassy observatory tick on oriented target lock
+        function playLockTick(angleRad) {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          const nowMs = performance.now();
+          if (nowMs - lastLockMs < 280) return;
+          lastLockMs = nowMs;
+          const scale = [587.33, 659.25, 739.99, 880.0, 987.77]; // D major pentatonic high
+          const norm = (((angleRad % Math.PI) + Math.PI) % Math.PI) / Math.PI;
+          const freq = scale[Math.min(scale.length - 1, Math.floor(norm * scale.length))];
+          playNote(freq, 0.02, 0.24, 1);
+        }
+
+        // Beat 2: Crystalline water-harmonic when clicking to disturb PDE wave field
+        function playWaveRipple(nx) {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          const scale = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33]; // D4–D5 pentatonic
+          const norm = Math.max(0, Math.min(0.999, (nx + 1.1) / 2.2));
+          const freq = scale[Math.floor(norm * scale.length)];
+          playNote(freq, 0.058, 1.75, 2);
+        }
+
+        // Beat 4: Deep warm causal bell when clicking the 3D World Sphere
+        function playCausalBell() {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          playNote(146.83, 0.068, 2.6, 2); // D3 + D4
+          setTimeout(() => playNote(220.0, 0.042, 2.2, 1.5), 45); // A3 + E4 fifth
+        }
+
+        // Subtle breath harmonic when crossing smoothly into a new chapter
+        function playChapterShift(idx) {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          const nowMs = performance.now();
+          if (nowMs - lastChapterMs < 950) return;
+          lastChapterMs = nowMs;
+          const notes = [293.66, 329.63, 369.99, 440.0, 587.33, 293.66];
+          playNote(notes[idx % notes.length], 0.018, 1.35, 1);
+        }
+
+        // Continuous frame-rate parameter steering (click/zipper-free via setTargetAtTime)
+        function update(smoothT, b1, b3, b4, ptrWaveStrength, hold, resonance) {
+          if (!enabled || !ac || ac.state !== 'running') return;
+          const now = ac.currentTime;
+
+          // Pad warmth breathes gently across chapters
+          const chapterCutoff = 240 + Math.sin(Math.min(1, smoothT / 5) * Math.PI) * 340 + hold * 180;
+          padFilter.frequency.setTargetAtTime(chapterCutoff, now, 0.16);
+
+          // Beat 1 perturbation hum
+          const oTarget = Math.max(0.0001, b1 * ptrWaveStrength * 0.016);
+          orderGain.gain.setTargetAtTime(oTarget, now, 0.09);
+          orderOscB.frequency.setTargetAtTime(294.4 + ptrWaveStrength * 3.8, now, 0.12);
+
+          // Beat 3 hold chord swell
+          const dTarget = Math.max(0.0001, b3 * hold * 0.048);
+          depthGain.gain.setTargetAtTime(dTarget, now, 0.12);
+          depthFilter.frequency.setTargetAtTime(260 + hold * 700, now, 0.14);
+
+          // Beat 4 quiet stillness resonance singing-bowl shimmer
+          const rTarget = Math.max(0.0001, b4 * resonance * 0.03);
+          resGain.gain.setTargetAtTime(rTarget, now, 0.14);
+        }
+
+        // Pause quietly when user switches browser tabs
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && enabled) {
+            fadeOut(0.25, false);
+          } else if (!document.hidden && !userMuted && ac) {
+            fadeIn(0.9);
+          }
+        });
+
+        return {
+          syncUI,
+          unlockOnFirstGesture,
+          toggle,
+          playLockTick,
+          playWaveRipple,
+          playCausalBell,
+          playChapterShift,
+          update
+        };
+      })();
+
+      soundToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        SoundEngine.toggle();
+      });
 
       function applyLanguage(nextLang) {
         lang = nextLang;
@@ -740,6 +1157,7 @@
           const key = el.getAttribute('data-i18n');
           if (dict[key] !== undefined) el.innerHTML = dict[key];
         });
+        SoundEngine.syncUI();
         updateTelemetry(activeChapterIdx);
       }
 
@@ -864,6 +1282,7 @@
 
       window.addEventListener('pointerdown', (e) => {
         if (e.target.closest('a, button')) return;
+        SoundEngine.unlockOnFirstGesture();
         pointer.down = true;
         pointer.dragging = false;
         pointer.downX = e.clientX;
@@ -888,8 +1307,10 @@
             const scale = getVisualScale();
             const nx = (e.clientX - center.x) / (scale * 1.15);
             const ny = (e.clientY - center.y) / (scale * 0.72);
-            fieldRipples.push({ x: Math.max(-1.2, Math.min(1.2, nx)), y: Math.max(-1.2, Math.min(1.2, ny)), t0: now });
+            const clampedNx = Math.max(-1.2, Math.min(1.2, nx));
+            fieldRipples.push({ x: clampedNx, y: Math.max(-1.2, Math.min(1.2, ny)), t0: now });
             if (fieldRipples.length > 6) fieldRipples.shift();
+            SoundEngine.playWaveRipple(clampedNx);
           } else if (activeChapterIdx === 4) {
             const center = getFocalCenter(smoothT);
             const radius = getVisualScale() * 0.86;
@@ -912,6 +1333,7 @@
               const lz = -dx * sy + z1 * cy;
               worldPulses.push({ x: lx, y: y1, z: lz, t0: now });
               if (worldPulses.length > 5) worldPulses.shift();
+              SoundEngine.playCausalBell();
             }
           }
         }
@@ -1104,6 +1526,7 @@
         if (nearestIdx !== activeChapterIdx) {
           activeChapterIdx = nearestIdx;
           updateTelemetry(activeChapterIdx);
+          SoundEngine.playChapterShift(activeChapterIdx);
           railItems.forEach((item, idx) => item.classList.toggle('is-active', idx === activeChapterIdx));
           canvas.classList.toggle('is-draggable', activeChapterIdx === 4);
         }
@@ -1173,6 +1596,9 @@
         const ptrNx = (pointer.sx - center.x) / (scale * 1.38);
         const ptrDistY1 = Math.abs(pointer.sy - center.y) / (scale * 0.95);
         const ptrWaveStrength = pointer.active ? clamp01(1 - ptrDistY1 * 0.85) * clamp01(1.3 - Math.abs(ptrNx) * 0.45) : 0;
+
+        // Continuously steer generative ambient & interactive voices
+        SoundEngine.update(smoothT, b1, b3, b4, ptrWaveStrength, pointer.hold, pointer.resonance);
 
         // Clear warm matte obsidian background with ultra-subtle dusty carmine glow
         ctx.fillStyle = '#090607';
@@ -1542,7 +1968,11 @@
           const sx = center.x + t.x * halfW * (1 - t.y * 0.11);
           const sy = center.y + t.y * halfH - h * scale * 0.56;
           const inside = Math.abs(sx - lx) < lensR && Math.abs(sy - ly) < lensR;
+          const prevLock = t.lock;
           t.lock += ((inside ? 1 : 0) - t.lock) * 0.12;
+          if (prevLock < 0.45 && t.lock >= 0.45 && opacity > 0.45 && pointer.active) {
+            SoundEngine.playLockTick(t.angle);
+          }
 
           ctx.save();
           ctx.translate(sx, sy);
