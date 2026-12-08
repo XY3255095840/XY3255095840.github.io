@@ -11,6 +11,67 @@ section[id] {
   scroll-margin-top: 4.5rem;
 }
 
+/* Keep navbar items vertically centered so the Vision pill aligns with text links */
+@media (min-width: 1024px) {
+  header #nav-menu,
+  header .navbar-nav {
+    align-items: center;
+  }
+}
+
+/* Highlighted "Vision" CTA link in the top navbar — muted dusty rose-red */
+header a[href$="/vision/"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.88rem !important;
+  border-radius: 9999px;
+  font-weight: 600;
+  color: rgb(159, 64, 80) !important;
+  background: linear-gradient(135deg, rgba(214, 118, 134, 0.13), rgba(190, 96, 114, 0.1));
+  border: 1px solid rgba(196, 102, 118, 0.34);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+header a[href$="/vision/"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z'/%3E%3C/svg%3E") no-repeat center / contain;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+header a[href$="/vision/"]:hover::before {
+  transform: rotate(90deg) scale(1.12);
+}
+
+@media (max-width: 1023px) {
+  header a[href$="/vision/"] {
+    margin-top: 0.45rem;
+  }
+}
+
+header a[href$="/vision/"]:hover {
+  transform: translateY(-1px);
+  border-color: rgba(196, 102, 118, 0.62);
+  box-shadow: 0 4px 14px -3px rgba(196, 102, 118, 0.3);
+}
+
+.dark header a[href$="/vision/"] {
+  color: rgb(236, 184, 192) !important;
+  background: linear-gradient(135deg, rgba(214, 126, 140, 0.16), rgba(180, 98, 114, 0.14));
+  border-color: rgba(230, 170, 178, 0.36);
+}
+
+.dark header a[href$="/vision/"]:hover {
+  border-color: rgba(236, 186, 194, 0.72);
+  box-shadow: 0 4px 16px -3px rgba(214, 126, 140, 0.32);
+}
+
 /* ==========================================================================
    Hero & Avatar Polish
    ========================================================================== */

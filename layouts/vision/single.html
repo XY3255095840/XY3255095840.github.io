@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{{ .Title | default "Vision — Yang Xu" }}</title>
+  <meta name="description" content="{{ .Params.summary | default "Toward genuine intelligence: to understand the world, and to understand us." }}" />
+  <meta name="theme-color" content="#090607" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090607;
+      --ink: #f2eceb;
+      --ink-soft: #a99d9f;
+      --ink-muted: #7c6f72;
+      --hairline: rgba(244, 224, 226, 0.12);
+      --accent: #e6aeb6;
+      --accent-soft: rgba(226, 152, 164, 0.56);
+      --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    ::selection {
+      background: rgba(226, 152, 164, 0.22);
+      color: #ffffff;
+    }
+
+    /* Full-bleed continuous living sculpture canvas */
+    #vision-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+
+    #vision-canvas.is-draggable {
+      cursor: grab;
+    }
+
+    #vision-canvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Subtle gallery film grain */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Whisper-quiet top chrome */
+    .chrome-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 2rem;
+      pointer-events: none;
+    }
+
+    .chrome-top a,
+    .chrome-top button {
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      transition: color 0.3s ease, transform 0.3s ease;
+    }
+
+    .back-link:hover {
+      color: var(--ink);
+    }
+
+    .back-link .arrow {
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .back-link:hover .arrow {
+      transform: translateX(-3px);
+    }
+
+    .lang-toggle {
+      appearance: none;
+      background: rgba(244, 224, 226, 0.03);
+      border: 1px solid rgba(244, 224, 226, 0.16);
+      border-radius: 999px;
+      color: #bfb2b5;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      padding: 0.34rem 0.78rem;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .lang-toggle:hover {
+      color: var(--ink);
+      border-color: rgba(230, 174, 182, 0.34);
+      background: rgba(230, 174, 182, 0.06);
+    }
+
+    /* Right-edge quiet chapter rail */
+    .chapter-rail {
+      position: fixed;
+      right: 1.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .rail-item {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0.25rem 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      transition: color 0.35s ease;
+    }
+
+    .rail-item .rail-label {
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .rail-item:hover .rail-label,
+    .rail-item.is-active .rail-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .rail-item .rail-tick {
+      display: block;
+      width: 12px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+
+    .rail-item:hover .rail-tick {
+      width: 20px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .rail-item.is-active {
+      color: var(--ink);
+    }
+
+    .rail-item.is-active .rail-tick {
+      width: 28px;
+      background: var(--accent);
+    }
+
+    /* Bottom-left quiet scientific telemetry & gesture whisper */
+    .telemetry-bar {
+      position: fixed;
+      left: 2rem;
+      bottom: 1.5rem;
+      right: 2rem;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .telemetry-state,
+    .telemetry-hint {
+      transition: opacity 0.45s ease;
+    }
+
+    .telemetry-hint {
+      color: var(--accent-soft);
+    }
+
+    /* Scroll storytelling chapters */
+    main.chapters {
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .chapter {
+      position: relative;
+      min-height: 108vh;
+      display: flex;
+      align-items: center;
+      padding: 6rem 2rem;
+    }
+
+    .chapter[data-chapter="0"] {
+      min-height: 100vh;
+      justify-content: center;
+      text-align: center;
+      padding-bottom: 10rem;
+    }
+
+    .chapter[data-chapter="5"] {
+      min-height: 96vh;
+      justify-content: center;
+      text-align: center;
+      padding-top: 11rem;
+      padding-bottom: 6.5rem;
+    }
+
+    .chapter-inner {
+      width: 100%;
+      max-width: 78rem;
+      margin: 0 auto;
+    }
+
+    .editorial-block {
+      max-width: 25.5rem;
+      opacity: 0.16;
+      transform: translateY(16px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: auto;
+      user-select: text;
+    }
+
+    .chapter.is-visible .editorial-block {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chapter[data-chapter="0"] .editorial-block,
+    .chapter[data-chapter="5"] .editorial-block {
+      max-width: 42rem;
+      margin: 0 auto;
+    }
+
+    .chapter-index {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 1.35rem;
+    }
+
+    .chapter-index::before {
+      content: "";
+      display: inline-block;
+      width: 18px;
+      height: 1px;
+      background: rgba(230, 174, 182, 0.42);
+    }
+
+    .chapter[data-chapter="0"] .chapter-index::before,
+    .chapter[data-chapter="5"] .chapter-index::before {
+      display: none;
+    }
+
+    .chapter-title {
+      margin: 0 0 1.25rem;
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(2.35rem, 4.4vw, 3.85rem);
+      line-height: 1.06;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .chapter[data-chapter="0"] .chapter-title {
+      font-size: clamp(3rem, 6.4vw, 5.4rem);
+      line-height: 1.02;
+    }
+
+    .chapter-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .chapter-copy {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.15vw, 1.04rem);
+      line-height: 1.75;
+      font-weight: 300;
+      color: var(--ink-soft);
+    }
+
+    .chapter-note {
+      margin-top: 1.4rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      line-height: 1.7;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    /* Subtle scroll cue on Prologue */
+    .scroll-cue {
+      margin-top: 3.2rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 36px;
+      background: linear-gradient(to bottom, rgba(230, 174, 182, 0.6), rgba(230, 174, 182, 0));
+      animation: pulseLine 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { transform: scaleY(0.65); opacity: 0.35; transform-origin: top; }
+      50% { transform: scaleY(1); opacity: 0.9; transform-origin: top; }
+    }
+
+    /* Colophon signature & links */
+    .signature {
+      margin-top: 2rem;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 1.55rem;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+
+    .colophon-links {
+      margin-top: 2.2rem;
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .colophon-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+    }
+
+    .colophon-link:hover {
+      color: var(--ink);
+      border-color: rgba(230, 174, 182, 0.42);
+      background: rgba(230, 174, 182, 0.07);
+      transform: translateY(-1px);
+    }
+
+    /* Chinese typography adjustment */
+    html[data-lang="zh"] .chapter-title {
+      font-family: "Noto Serif SC", "Songti SC", "STSong", var(--serif);
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+
+    html[data-lang="zh"] .chapter-copy {
+      letter-spacing: 0.02em;
+      line-height: 1.9;
+    }
+
+    /* Responsive layout */
+    @media (max-width: 900px) {
+      .chrome-top {
+        padding: 1.05rem 1.25rem 1.65rem;
+        background: linear-gradient(to bottom, rgba(9, 6, 7, 0.9) 35%, rgba(9, 6, 7, 0));
+      }
+
+      .chapter-rail {
+        display: none;
+      }
+
+      .telemetry-bar {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1.4rem 1.25rem 0.95rem;
+        font-size: 0.6rem;
+        background: linear-gradient(to top, rgba(9, 6, 7, 0.92) 45%, rgba(9, 6, 7, 0));
+      }
+
+      .chapter {
+        min-height: 100vh;
+        align-items: flex-end;
+        padding: 5.25rem 1.25rem 4.75rem;
+      }
+
+      .chapter[data-chapter="0"] {
+        align-items: center;
+        padding-top: 4.5rem;
+        padding-bottom: 9rem;
+      }
+
+      .chapter[data-chapter="5"] {
+        align-items: center;
+        padding-top: 9rem;
+        padding-bottom: 6.5rem;
+      }
+
+      .editorial-block {
+        max-width: 100%;
+        padding: 1.25rem 1.25rem 1.35rem;
+        border-radius: 1rem;
+        background: linear-gradient(to top, rgba(9, 6, 7, 0.88) 45%, rgba(9, 6, 7, 0.4));
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+
+      .chapter[data-chapter="0"] .editorial-block,
+      .chapter[data-chapter="5"] .editorial-block {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        padding: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .scroll-line { animation: none; }
+      .editorial-block { transition: none; opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="vision-canvas" aria-label="Interactive visual essay illustrating the evolution from explicit rules to genuine intelligence"></canvas>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <header class="chrome-top">
+    <a class="back-link" href="{{ "/" | relURL }}">
+      <span class="arrow" aria-hidden="true">←</span>
+      <span>Yang Xu</span>
+    </a>
+    <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中文</button>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Vision chapters">
+    <button class="rail-item is-active" data-target="0" type="button">
+      <span class="rail-label">00</span>
+      <span class="rail-tick"></span>
+    </button>
+    <button class="rail-item" data-target="1" type="button">
+      <span class="rail-label">01</span>
+      <span class="rail-tick"></span>
+    </button>
+    <button class="rail-item" data-target="2" type="button">
+      <span class="rail-label">02</span>
+      <span class="rail-tick"></span>
+    </button>
+    <button class="rail-item" data-target="3" type="button">
+      <span class="rail-label">03</span>
+      <span class="rail-tick"></span>
+    </button>
+    <button class="rail-item" data-target="4" type="button">
+      <span class="rail-label">04</span>
+      <span class="rail-tick"></span>
+    </button>
+    <button class="rail-item" data-target="5" type="button">
+      <span class="rail-label">05</span>
+      <span class="rail-tick"></span>
+    </button>
+  </nav>
+
+  <div class="telemetry-bar" aria-hidden="true">
+    <span class="telemetry-state" id="telemetry-state">00 // QUIET HORIZON</span>
+    <span class="telemetry-hint" id="telemetry-hint">SCROLL TO UNFOLD</span>
+  </div>
+
+  <main class="chapters">
+    <!-- 00 · Prologue -->
+    <section class="chapter is-visible" data-chapter="0" id="act-0">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c0_tag">VISION · YANG XU</div>
+          <h1 class="chapter-title" data-i18n="c0_title">Toward <em>Genuine</em> Intelligence.</h1>
+          <p class="chapter-copy" data-i18n="c0_copy">
+            To understand the world, and to understand us.
+          </p>
+          <div class="scroll-cue">
+            <span data-i18n="scroll_cue">Scroll</span>
+            <span class="scroll-line"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 · Order (Rule-based detection, baseline fitting, extrema) -->
+    <section class="chapter" data-chapter="1" id="act-1">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c1_tag">01 · ORDER</div>
+          <h2 class="chapter-title" data-i18n="c1_title">Explicit rules.<br /><em>Closed precision.</em></h2>
+          <p class="chapter-copy" data-i18n="c1_copy">
+            Handcrafted baselines and exact extrema bring clarity to orderly signals — until reality bends beyond fixed assumptions.
+          </p>
+          <div class="chapter-note" data-i18n="c1_note">
+            Glide across the waveform — watch rigid markers drift when real-world perturbation enters.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · Structure (CNN oriented tiny detection x PINN multiscale physical fields) -->
+    <section class="chapter" data-chapter="2" id="act-2">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c2_tag">02 · STRUCTURE</div>
+          <h2 class="chapter-title" data-i18n="c2_title">Perceiving the faint.<br /><em>Obeying the laws.</em></h2>
+          <p class="chapter-copy" data-i18n="c2_copy">
+            Receptive fields learn to lock onto the smallest oriented signals, while physics-informed networks honor the multiscale dynamics beneath.
+          </p>
+          <div class="chapter-note" data-i18n="c2_note">
+            Sweep the lens to resolve micro-targets · Click anywhere to excite the wave field.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Depth (Outer orchestration vs inner attention & intrinsic growth) -->
+    <section class="chapter" data-chapter="3" id="act-3">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c3_tag">03 · DEPTH</div>
+          <h2 class="chapter-title" data-i18n="c3_title">Beyond the<br /><em>outer shell.</em></h2>
+          <p class="chapter-copy" data-i18n="c3_copy">
+            Outer scaffolds extend what a model can reach. What draws me inward is growing the intelligence at the core itself.
+          </p>
+          <div class="chapter-note" data-i18n="c3_note">
+            Press and hold anywhere — let the outer orbits recede as inner pathways expand.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Horizon (World Models x Understanding Us) -->
+    <section class="chapter" data-chapter="4" id="act-4">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c4_tag">04 · HORIZON</div>
+          <h2 class="chapter-title" data-i18n="c4_title">Understand the world.<br /><em>Understand us.</em></h2>
+          <p class="chapter-copy" data-i18n="c4_copy">
+            Where internal models of physical reality meet a deep, unforced comprehension of human thought and intent.
+          </p>
+          <div class="chapter-note" data-i18n="c4_note">
+            Drag to orbit the manifold · Click to send a causal wave forward · Rest near it to feel resonance.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Colophon -->
+    <section class="chapter" data-chapter="5" id="act-5">
+      <div class="chapter-inner">
+        <div class="editorial-block">
+          <div class="chapter-index" data-i18n="c5_tag">ONGOING SEARCH</div>
+          <h2 class="chapter-title" data-i18n="c5_title">Still <em>searching.</em></h2>
+          <p class="chapter-copy" data-i18n="c5_copy">
+            From classical rules to learned perception, from physical equations to world models — one quiet path toward true intelligence.
+          </p>
+          <div class="signature" data-i18n="sig_name">Yang Xu</div>
+          <div class="colophon-links">
+            <a class="colophon-link" href="{{ "/" | relURL }}" data-i18n="link_home">← Return Home</a>
+            <a class="colophon-link" href="https://github.com/XY3255095840" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="colophon-link" href="mailto:3255095840@qq.com">Email</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      /* =====================================================================
+         Bilingual Copy (Default: English)
+         ===================================================================== */
+      const COPY = {
+        en: {
+          toggle: '中文',
+          scroll_cue: 'Scroll',
+          c0_tag: 'VISION · YANG XU',
+          c0_title: 'Toward <em>Genuine</em> Intelligence.',
+          c0_copy: 'To understand the world, and to understand us.',
+          c1_tag: '01 · ORDER',
+          c1_title: 'Explicit rules.<br /><em>Closed precision.</em>',
+          c1_copy: 'Handcrafted baselines and exact extrema bring clarity to orderly signals — until reality bends beyond fixed assumptions.',
+          c1_note: 'Glide across the waveform — watch rigid markers drift when real-world perturbation enters.',
+          c2_tag: '02 · STRUCTURE',
+          c2_title: 'Perceiving the faint.<br /><em>Obeying the laws.</em>',
+          c2_copy: 'Receptive fields learn to lock onto the smallest oriented signals, while physics-informed networks honor the multiscale dynamics beneath.',
+          c2_note: 'Sweep the lens to resolve micro-targets · Click anywhere to excite the wave field.',
+          c3_tag: '03 · DEPTH',
+          c3_title: 'Beyond the<br /><em>outer shell.</em>',
+          c3_copy: 'Outer scaffolds extend what a model can reach. What draws me inward is growing the intelligence at the core itself.',
+          c3_note: 'Press and hold anywhere — let the outer orbits recede as inner pathways expand.',
+          c4_tag: '04 · HORIZON',
+          c4_title: 'Understand the world.<br /><em>Understand us.</em>',
+          c4_copy: 'Where internal models of physical reality meet a deep, unforced comprehension of human thought and intent.',
+          c4_note: 'Drag to orbit the manifold · Click to send a causal wave forward · Rest near it to feel resonance.',
+          c5_tag: 'ONGOING SEARCH',
+          c5_title: 'Still <em>searching.</em>',
+          c5_copy: 'From classical rules to learned perception, from physical equations to world models — one quiet path toward true intelligence.',
+          link_home: '← Return Home',
+          sig_name: 'Yang Xu',
+          telemetry: [
+            ['00 // QUIET HORIZON', 'SCROLL TO UNFOLD'],
+            ['01 // BASELINE · EXTREMA · RULES', 'MOVE ACROSS THE WAVE'],
+            ['02 // RECEPTIVE FIELD · MULTISCALE PDE', 'SWEEP LENS · CLICK WAVE'],
+            ['03 // ATTENTION · INTRINSIC CORE', 'PRESS & HOLD TO LOOK INWARD'],
+            ['04 // WORLD MANIFOLD · RESONANCE', 'DRAG TO ORBIT · CLICK TO PREDICT'],
+            ['05 // FULL CIRCLE', 'YANG XU']
+          ]
+        },
+        zh: {
+          toggle: 'EN',
+          scroll_cue: '向下滚动',
+          c0_tag: 'VISION · 徐炀',
+          c0_title: '追寻<em>真正的</em>智能。',
+          c0_copy: '理解这个世界，也理解我们自己。',
+          c1_tag: '01 · 秩序',
+          c1_title: '显式规则，<br /><em>封闭的精确。</em>',
+          c1_copy: '手工基线与精确极值能看清规整的信号，却在现实世界泛起扰动时露出边界。',
+          c1_note: '轻拂波形——感受真实扰动涌入时，僵硬标尺的微妙失锁。',
+          c2_tag: '02 · 结构',
+          c2_title: '看见微末，<br /><em>顺应规律。</em>',
+          c2_copy: '感受野学会捕捉最细微的旋转目标，物理先验让网络遵循隐藏在表象之下的多尺度律动。',
+          c2_note: '滑动感受野锁定微目标 · 轻点画布激起连续物理波纹。',
+          c3_tag: '03 · 纵深',
+          c3_title: '越过外壳，<br /><em>向内生长。</em>',
+          c3_copy: '外围工具与编排拓展了能力的边界；而真正吸引我的，是让核心之内的智能本身生长。',
+          c3_note: '在任意处长按片刻——看外围轨道退隐，内部注意脉络舒展。',
+          c4_tag: '04 · 地平线',
+          c4_title: '理解世界，<br /><em>理解我们。</em>',
+          c4_copy: '当对物理现实的内在建模，与对人类意图和意义的深刻领会汇于一体。',
+          c4_note: '拖拽旋转流形 · 点击触发因果推演波 · 靠近感受共振。',
+          c5_tag: '未竟之途',
+          c5_title: '仍在<em>求索。</em>',
+          c5_copy: '从显式规则到深度感知，从物理方程到世界模型——一条安静走向真正智能的路。',
+          link_home: '← 返回主页',
+          sig_name: '徐炀',
+          telemetry: [
+            ['00 // 静谧地平线', '向下滚动'],
+            ['01 // 基线拟合 · 极值检测 · 规则', '划过波形以扰动'],
+            ['02 // 感受野微目标 · 多尺度物理波场', '扫过微目标 · 点击激起波纹'],
+            ['03 // 注意力脉络 · 内生之核', '长按画面向内生长'],
+            ['04 // 世界流形 · 因果推演与共振', '拖拽旋转 · 点击推演'],
+            ['05 // 回归平静', '徐炀']
+          ]
+        }
+      };
+
+      let lang = 'en';
+      const langToggle = document.getElementById('lang-toggle');
+      const telemetryStateEl = document.getElementById('telemetry-state');
+      const telemetryHintEl = document.getElementById('telemetry-hint');
+
+      function applyLanguage(nextLang) {
+        lang = nextLang;
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        document.documentElement.dataset.lang = lang;
+        const dict = COPY[lang];
+        langToggle.textContent = dict.toggle;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key] !== undefined) el.innerHTML = dict[key];
+        });
+        updateTelemetry(activeChapterIdx);
+      }
+
+      langToggle.addEventListener('click', () => {
+        applyLanguage(lang === 'en' ? 'zh' : 'en');
+      });
+
+      /* =====================================================================
+         Chapter Scroll Progress & Navigation Rail
+         ===================================================================== */
+      const chapters = Array.from(document.querySelectorAll('.chapter'));
+      const railItems = Array.from(document.querySelectorAll('.rail-item'));
+      let activeChapterIdx = 0;
+
+      function updateTelemetry(idx) {
+        const pair = COPY[lang].telemetry[Math.max(0, Math.min(5, idx))];
+        if (telemetryStateEl.textContent !== pair[0]) {
+          telemetryStateEl.textContent = pair[0];
+          telemetryHintEl.textContent = pair[1];
+        }
+      }
+
+      railItems.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetIdx = Number(btn.dataset.target);
+          const sec = chapters[targetIdx];
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+
+      function computeRawProgress() {
+        const vh = window.innerHeight || 1;
+        const centerY = window.scrollY + vh * 0.5;
+        for (let i = 0; i < chapters.length - 1; i++) {
+          const a = chapters[i].offsetTop + chapters[i].offsetHeight * 0.5;
+          const b = chapters[i + 1].offsetTop + chapters[i + 1].offsetHeight * 0.5;
+          if (centerY <= a) return 0;
+          if (centerY >= a && centerY <= b) {
+            return i + (centerY - a) / Math.max(1, b - a);
+          }
+        }
+        return chapters.length - 1;
+      }
+
+      /* =====================================================================
+         Continuous 60fps Monochrome Living Canvas Engine
+         ===================================================================== */
+      const canvas = document.getElementById('vision-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      /* Pointer, Hold, Drag & Wave Impulses */
+      const pointer = {
+        x: W * 0.62,
+        y: H * 0.5,
+        sx: W * 0.62,
+        sy: H * 0.5,
+        active: false,
+        down: false,
+        hold: 0,
+        stillness: 0,
+        resonance: 0,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        downX: 0,
+        downY: 0
+      };
+
+      const fieldRipples = []; // Chapter 2 PDE wave impulses
+      const worldPulses = [];  // Chapter 4 3D causal rollout pulses
+
+      // 3D Globe orbital rotation state
+      let globeYaw = 0.35;
+      let globePitch = 0.24;
+      let globeVelY = 0.0022;
+      let globeVelX = 0;
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        if (pointer.down && activeChapterIdx === 4) {
+          const dx = e.clientX - pointer.lastX;
+          const dy = e.clientY - pointer.lastY;
+          if (Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY) > 4) {
+            pointer.dragging = true;
+            canvas.classList.add('is-dragging');
+          }
+          globeVelY = dx * 0.0042;
+          globeVelX = dy * 0.0034;
+          globeYaw += globeVelY;
+          globePitch = Math.max(-1.05, Math.min(1.05, globePitch + globeVelX));
+        }
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+      });
+
+      window.addEventListener('pointerleave', () => {
+        pointer.active = false;
+        pointer.down = false;
+        pointer.dragging = false;
+        canvas.classList.remove('is-dragging');
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('a, button')) return;
+        pointer.down = true;
+        pointer.dragging = false;
+        pointer.downX = e.clientX;
+        pointer.downY = e.clientY;
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!pointer.down) return;
+        const moved = Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY);
+        pointer.down = false;
+        canvas.classList.remove('is-dragging');
+
+        if (moved < 8 && !e.target.closest('a, button')) {
+          const now = performance.now() * 0.001;
+          if (activeChapterIdx === 2) {
+            const center = getFocalCenter(smoothT);
+            const scale = getVisualScale();
+            const nx = (e.clientX - center.x) / (scale * 1.15);
+            const ny = (e.clientY - center.y) / (scale * 0.72);
+            fieldRipples.push({ x: Math.max(-1.2, Math.min(1.2, nx)), y: Math.max(-1.2, Math.min(1.2, ny)), t0: now });
+            if (fieldRipples.length > 6) fieldRipples.shift();
+          } else if (activeChapterIdx === 4) {
+            const center = getFocalCenter(smoothT);
+            const radius = getVisualScale() * 0.86;
+            let dx = (e.clientX - center.x) / radius;
+            let dy = (e.clientY - center.y) / radius;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= 1.35) {
+              if (d2 > 0.98) {
+                const k = 0.96 / Math.sqrt(d2);
+                dx *= k;
+                dy *= k;
+              }
+              const dz = Math.sqrt(Math.max(0.02, 1 - dx * dx - dy * dy));
+              // Inverse-rotate into sphere local coordinates
+              const cp = Math.cos(-globePitch), sp = Math.sin(-globePitch);
+              const y1 = dy * cp - dz * sp;
+              const z1 = dy * sp + dz * cp;
+              const cy = Math.cos(-globeYaw), sy = Math.sin(-globeYaw);
+              const lx = dx * cy + z1 * sy;
+              const lz = -dx * sy + z1 * cy;
+              worldPulses.push({ x: lx, y: y1, z: lz, t0: now });
+              if (worldPulses.length > 5) worldPulses.shift();
+            }
+          }
+        }
+        pointer.dragging = false;
+      });
+
+      /* =====================================================================
+         Deterministic Particle Seed & Precomputed Structures
+         ===================================================================== */
+      const N = W < 640 ? 780 : 1180;
+      const GRID_C = W < 640 ? 28 : 35;
+      const GRID_R = Math.ceil(N / GRID_C);
+
+      // Deterministic PRNG for repeatable gallery elegance
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(20261208);
+
+      const particles = [];
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+      for (let i = 0; i < N; i++) {
+        const u = i / (N - 1);
+        const gx = ((i % GRID_C) / (GRID_C - 1)) * 2 - 1;
+        const gy = (Math.floor(i / GRID_C) / Math.max(1, GRID_R - 1)) * 2 - 1;
+
+        // Fibonacci sphere point for Beat 4 (World Manifold)
+        const sy = 1 - 2 * ((i + 0.5) / N);
+        const sr = Math.sqrt(Math.max(0, 1 - sy * sy));
+        const stheta = goldenAngle * i;
+        const sx = Math.cos(stheta) * sr;
+        const sz = Math.sin(stheta) * sr;
+
+        // Beat 3 (Outer scaffold rings vs Inner intrinsic manifold)
+        const isOuter = i < Math.floor(N * 0.36);
+        const ringIdx = i % 3;
+        const ringAngle = (i / Math.max(1, Math.floor(N * 0.36))) * Math.PI * 2 * 3 + rand() * 0.14;
+        const innerShell = Math.pow(rand(), 0.55);
+        const innerA1 = rand() * Math.PI * 2;
+        const innerA2 = Math.acos(2 * rand() - 1);
+
+        // Beat 1 role (Signal curve vs Polynomial baseline vs subtle ticks)
+        const orderRole = i < N * 0.68 ? 0 : (i < N * 0.92 ? 1 : 2);
+
+        particles.push({
+          u,
+          gx,
+          gy,
+          sx,
+          sy,
+          sz,
+          isOuter,
+          ringIdx,
+          ringAngle,
+          innerShell,
+          innerA1,
+          innerA2,
+          orderRole,
+          seed: rand() * Math.PI * 2,
+          jitter: (rand() - 0.5) * 2,
+          size: 0.75 + rand() * 1.15,
+          x: W * 0.5,
+          y: H * 0.5,
+          alpha: 0.3,
+          lum: 0
+        });
+      }
+
+      // 12 Tiny Oriented Micro-Targets for Beat 2 (CNN Oriented Tiny Detection echo)
+      const microTargets = Array.from({ length: 12 }, (_, idx) => ({
+        x: (rand() - 0.5) * 1.65,
+        y: (rand() - 0.5) * 1.45,
+        vx: (rand() - 0.5) * 0.032,
+        vy: (rand() - 0.5) * 0.026,
+        angle: rand() * Math.PI,
+        vAngle: (rand() - 0.5) * 0.25,
+        len: 7 + (idx % 3) * 2.5,
+        wid: 3.4 + (idx % 2) * 1.2,
+        lock: 0
+      }));
+
+      // 14 Semantic Attention Nodes for Beat 3 (Transformer attention chords)
+      const ATTN_COUNT = 14;
+      const attnEdges = [];
+      for (let a = 0; a < ATTN_COUNT; a++) {
+        for (let b = a + 1; b < ATTN_COUNT; b++) {
+          const dist = Math.min(b - a, ATTN_COUNT - (b - a));
+          if (dist >= 2 && rand() < 0.34) {
+            attnEdges.push({ a, b, phase: rand() * Math.PI * 2, weight: 0.35 + rand() * 0.65 });
+          }
+        }
+      }
+
+      /* =====================================================================
+         Helper Math & Chapter Blending
+         ===================================================================== */
+      function bell(t, center, width = 0.85) {
+        const d = (t - center) / width;
+        return Math.exp(-d * d * 2.6);
+      }
+
+      function clamp01(v) {
+        return v < 0 ? 0 : (v > 1 ? 1 : v);
+      }
+
+      function getVisualScale() {
+        if (W < 900) return Math.min(W * 0.42, H * 0.27, 210);
+        return Math.min(W * 0.26, H * 0.36, 300);
+      }
+
+      function getFocalCenter(t) {
+        const wStart = bell(t, 0, 0.72);
+        const wEnd = bell(t, 5, 0.72);
+        const centeredWeight = clamp01(wStart + wEnd);
+        if (W < 900) {
+          return {
+            x: W * 0.5,
+            y: H * (0.34 + 0.34 * wStart - 0.11 * wEnd)
+          };
+        }
+        return {
+          x: W * (0.635 - 0.135 * centeredWeight),
+          y: H * (0.5 + 0.21 * wStart - 0.27 * wEnd)
+        };
+      }
+
+      // Beat 1 signal + baseline functions
+      function orderBaseline(nx) {
+        return 0.16 * nx * nx - 0.08 * nx - 0.05;
+      }
+
+      function orderPureWave(nx, time) {
+        return (
+          orderBaseline(nx) +
+          0.32 * Math.sin(nx * 4.6 - time * 0.42) +
+          0.14 * Math.cos(nx * 9.4 + time * 0.25) -
+          0.07 * Math.sin(nx * 14.2 - time * 0.18)
+        );
+      }
+
+      function orderPerturbation(nx, ptrNx, ptrStrength, time) {
+        const d = nx - ptrNx;
+        const env = Math.exp(-d * d * 11.5) * ptrStrength;
+        return env * (0.28 * Math.sin(d * 19.0 + time * 4.2) + 0.16 * Math.cos(d * 9.5 - time * 2.8));
+      }
+
+      // Beat 2 Multiscale Physical Field height u(gx, gy, t)
+      function pdeHeight(gx, gy, time) {
+        const macro = 0.24 * Math.cos(gx * 2.35 + time * 0.42) * Math.cos(gy * 2.1 - time * 0.35);
+        const mid = 0.12 * Math.sin((gx * 5.2 - gy * 4.6) + time * 0.9);
+        const fine = 0.055 * Math.cos(gx * 10.5 + gy * 8.8 - time * 1.45) * Math.exp(-(gx * gx + gy * gy) * 0.45);
+        let rippleSum = 0;
+        for (let r = 0; r < fieldRipples.length; r++) {
+          const rp = fieldRipples[r];
+          const age = time - rp.t0;
+          if (age < 0 || age > 4.2) continue;
+          const dist = Math.hypot(gx - rp.x, gy - rp.y);
+          const front = age * 0.75;
+          const env = Math.exp(-Math.pow((dist - front) * 4.2, 2)) * Math.exp(-age * 0.62);
+          rippleSum += 0.28 * Math.sin((dist - front) * 24.0) * env;
+        }
+        return macro + mid + fine + rippleSum;
+      }
+
+      /* =====================================================================
+         Main Render Loop
+         ===================================================================== */
+      let smoothT = computeRawProgress();
+      let lastFrame = performance.now();
+
+      function draw(nowMs) {
+        const dt = Math.min(0.05, (nowMs - lastFrame) * 0.001);
+        lastFrame = nowMs;
+        const time = reducedMotion ? 0.5 : nowMs * 0.001;
+
+        // Smooth scroll scrubbing
+        const rawT = computeRawProgress();
+        smoothT += (rawT - smoothT) * (reducedMotion ? 0.25 : 0.075);
+
+        // Active chapter UI updates
+        const nearestIdx = Math.max(0, Math.min(5, Math.round(smoothT)));
+        if (nearestIdx !== activeChapterIdx) {
+          activeChapterIdx = nearestIdx;
+          updateTelemetry(activeChapterIdx);
+          railItems.forEach((item, idx) => item.classList.toggle('is-active', idx === activeChapterIdx));
+          canvas.classList.toggle('is-draggable', activeChapterIdx === 4);
+        }
+        chapters.forEach((sec, idx) => {
+          sec.classList.toggle('is-visible', Math.abs(smoothT - idx) < 0.62);
+        });
+
+        // Smooth pointer tracking & tactile hold state
+        const center = getFocalCenter(smoothT);
+        const scale = getVisualScale();
+
+        if (!pointer.active) {
+          // Gentle autonomous breathing orbit when user hasn't moved cursor yet
+          pointer.x = center.x + Math.cos(time * 0.35) * scale * 0.38;
+          pointer.y = center.y + Math.sin(time * 0.27) * scale * 0.24;
+        }
+        pointer.sx += (pointer.x - pointer.sx) * 0.1;
+        pointer.sy += (pointer.y - pointer.sy) * 0.1;
+
+        const targetHold = pointer.down && activeChapterIdx === 3 ? 1 : 0;
+        pointer.hold += (targetHold - pointer.hold) * 0.085;
+
+        // Beat 4 quiet stillness & proximity resonance ("Rest near it to feel resonance")
+        const distToFocal = Math.hypot(pointer.sx - center.x, pointer.sy - center.y);
+        const ptrDelta = Math.hypot(pointer.x - pointer.sx, pointer.y - pointer.sy);
+        if (pointer.active && !pointer.dragging && distToFocal < scale * 2.55) {
+          const prox = clamp01(1 - distToFocal / (scale * 2.55));
+          if (ptrDelta < 9) {
+            pointer.stillness = Math.min(1, pointer.stillness + dt * 1.1);
+          } else {
+            pointer.stillness = Math.max(0.32, pointer.stillness - dt * 0.85);
+          }
+          const targetRes = prox * (0.48 + 0.52 * pointer.stillness);
+          pointer.resonance += (targetRes - pointer.resonance) * 0.08;
+        } else {
+          pointer.stillness *= 0.94;
+          pointer.resonance *= 0.92;
+        }
+
+        // Globe continuous inertia
+        if (!pointer.dragging) {
+          globeVelY += (0.0022 - globeVelY) * 0.03;
+          globeVelX *= 0.93;
+          globeYaw += reducedMotion ? 0 : globeVelY;
+          globePitch = Math.max(-1.05, Math.min(1.05, globePitch + globeVelX));
+        }
+
+        // Chapter blending weights (normalized)
+        const w0 = bell(smoothT, 0, 0.72);
+        const w1 = bell(smoothT, 1, 0.74);
+        const w2 = bell(smoothT, 2, 0.74);
+        const w3 = bell(smoothT, 3, 0.74);
+        const w4 = bell(smoothT, 4, 0.74);
+        const w5 = bell(smoothT, 5, 0.72);
+        const wSum = w0 + w1 + w2 + w3 + w4 + w5 + 1e-6;
+        const b0 = (w0 + w5) / wSum;
+        const b1 = w1 / wSum;
+        const b2 = w2 / wSum;
+        const b3 = w3 / wSum;
+        const b4 = w4 / wSum;
+
+        // Depth expansion progress inside Beat 3 (scroll progression + hold boost)
+        const scrollDepth3 = clamp01((smoothT - 2.62) / 0.72);
+        const depthFactor = clamp01(scrollDepth3 * 0.58 + pointer.hold * 0.65);
+
+        // Pointer normalized to Beat 1 waveform
+        const ptrNx = (pointer.sx - center.x) / (scale * 1.38);
+        const ptrDistY1 = Math.abs(pointer.sy - center.y) / (scale * 0.95);
+        const ptrWaveStrength = pointer.active ? clamp01(1 - ptrDistY1 * 0.85) * clamp01(1.3 - Math.abs(ptrNx) * 0.45) : 0;
+
+        // Clear warm matte obsidian background with ultra-subtle dusty carmine glow
+        ctx.fillStyle = '#090607';
+        ctx.fillRect(0, 0, W, H);
+
+        const glow = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, scale * 1.8);
+        glow.addColorStop(0, 'rgba(214, 126, 138, 0.068)');
+        glow.addColorStop(0.55, 'rgba(174, 96, 110, 0.022)');
+        glow.addColorStop(1, 'rgba(9, 6, 7, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        /* -------------------------------------------------------------------
+           Background Architectural Hairlines per Active Beat
+           ------------------------------------------------------------------- */
+        // Beat 0 / 5: Quiet Horizon Meridian
+        if (b0 > 0.04) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.07 * b0})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(center.x - scale * 1.65, center.y);
+          ctx.lineTo(center.x + scale * 1.65, center.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Beat 1: Analytical Axes, Polynomial Baseline & Rule-Based Peak Crosshairs
+        if (b1 > 0.05) {
+          drawOrderOverlay(center, scale, time, ptrNx, ptrWaveStrength, b1);
+        }
+
+        // Beat 2: PINN Domain Frame & CNN Oriented Tiny Detection Receptive Field
+        if (b2 > 0.05) {
+          drawStructureOverlay(center, scale, time, dt, b2);
+        }
+
+        // Beat 3: Outer Scaffold Orbits & Inner Transformer Attention Chords
+        if (b3 > 0.05) {
+          drawDepthOverlay(center, scale, time, depthFactor, b3);
+        }
+
+        // Beat 4: 3D World Sphere Meridians & Human Resonance Threads
+        if (b4 > 0.05) {
+          drawHorizonOverlay(center, scale, time, b4);
+        }
+
+        /* -------------------------------------------------------------------
+           Compute Blended Target Positions for All N Living Particles
+           ------------------------------------------------------------------- */
+        const cosY = Math.cos(globeYaw), sinY = Math.sin(globeYaw);
+        const cosP = Math.cos(globePitch), sinP = Math.sin(globePitch);
+        const sphereR = scale * 0.86;
+
+        for (let i = 0; i < N; i++) {
+          const p = particles[i];
+
+          // --- Target 0 / 5: Quiet breathing horizon filament ---
+          const hNx = p.u * 2 - 1;
+          const breath = Math.sin(hNx * 3.4 + time * 0.65) * 0.035 + Math.cos(p.seed + time * 0.4) * 0.015;
+          let x0 = center.x + hNx * scale * 1.55;
+          let y0 = center.y + (breath + p.jitter * 0.022 * Math.exp(-hNx * hNx * 1.8)) * scale;
+          if (pointer.active && b0 > 0.1) {
+            const dx0 = x0 - pointer.sx;
+            const dy0 = y0 - pointer.sy;
+            const d0 = Math.hypot(dx0, dy0);
+            if (d0 < 160) {
+              const pull = (1 - d0 / 160) * 14 * b0;
+              y0 += (pointer.sy - center.y) * 0.08 * (1 - d0 / 160);
+              x0 += (dx0 / (d0 + 1)) * pull * 0.25;
+            }
+          }
+
+          // --- Target 1: Analytical signal curve + polynomial baseline ---
+          const oNx = p.u * 2 - 1;
+          let x1 = center.x + oNx * scale * 1.38;
+          let y1;
+          let lum1 = 0.2;
+          if (p.orderRole === 0) {
+            const pure = orderPureWave(oNx, time);
+            const pert = orderPerturbation(oNx, ptrNx, ptrWaveStrength, time);
+            y1 = center.y - (pure + pert) * scale * 0.88;
+            lum1 = 0.72 + Math.min(0.28, Math.abs(pert) * 1.4);
+          } else if (p.orderRole === 1) {
+            const base = orderBaseline(oNx) + orderPerturbation(oNx, ptrNx, ptrWaveStrength * 0.25, time);
+            y1 = center.y - base * scale * 0.88;
+            lum1 = 0.26;
+          } else {
+            // Subtle rule ticks along axis
+            const tickNx = (Math.floor(oNx * 6) / 6);
+            x1 = center.x + tickNx * scale * 1.38;
+            y1 = center.y + p.jitter * 7;
+            lum1 = 0.18;
+          }
+
+          // --- Target 2: 2D Multiscale PDE Wave Surface (tilted 3D perspective) ---
+          const hVal = pdeHeight(p.gx, p.gy, time);
+          const wx2 = p.gx * scale * 1.18;
+          const wy2 = p.gy * scale * 0.74 - hVal * scale * 0.56;
+          const x2 = center.x + wx2 * (1 - p.gy * 0.11);
+          const y2 = center.y + wy2;
+          const lum2 = clamp01(0.22 + Math.abs(hVal) * 2.15);
+
+          // --- Target 3: Outer Scaffold Rings vs. Expanding Inner Core ---
+          let x3, y3, lum3;
+          if (p.isOuter) {
+            const rBase = (0.82 + p.ringIdx * 0.17 + depthFactor * 0.34) * scale;
+            const ang = p.ringAngle + time * (0.14 - p.ringIdx * 0.03) * (p.ringIdx % 2 === 0 ? 1 : -1);
+            x3 = center.x + Math.cos(ang) * rBase;
+            y3 = center.y + Math.sin(ang) * rBase * 0.92;
+            lum3 = Math.max(0.06, 0.44 * (1 - depthFactor * 0.78));
+          } else {
+            const coreR = (0.28 + depthFactor * 0.46) * scale * (0.35 + 0.65 * p.innerShell);
+            const rot = p.innerA1 + time * (0.22 + depthFactor * 0.28);
+            const px3 = Math.sin(p.innerA2) * Math.cos(rot) * coreR;
+            const py3 = Math.cos(p.innerA2) * coreR;
+            const pz3 = Math.sin(p.innerA2) * Math.sin(rot) * coreR;
+            const persp = 1 / (1 - pz3 / (scale * 3.4));
+            x3 = center.x + px3 * persp;
+            y3 = center.y + py3 * persp;
+            lum3 = clamp01(0.42 + depthFactor * 0.55 + (pz3 / (scale + 1)) * 0.3);
+          }
+
+          // --- Target 4: 3D Translucent World Sphere with Causal Pulses ---
+          let pulseBoost = 0;
+          let radialDisp = 0;
+          for (let k = 0; k < worldPulses.length; k++) {
+            const wp = worldPulses[k];
+            const age = time - wp.t0;
+            if (age < 0 || age > 3.6) continue;
+            const dot = Math.max(-1, Math.min(1, p.sx * wp.x + p.sy * wp.y + p.sz * wp.z));
+            const arcDist = Math.acos(dot);
+            const waveFront = age * 1.45;
+            const ringEnv = Math.exp(-Math.pow((arcDist - waveFront) * 4.5, 2)) * Math.exp(-age * 0.55);
+            pulseBoost += ringEnv;
+            radialDisp += ringEnv * 0.075;
+          }
+          const rMod = sphereR * (1 + radialDisp);
+          const rx = p.sx * cosY - p.sz * sinY;
+          const rz0 = p.sx * sinY + p.sz * cosY;
+          const ry = p.sy * cosP - rz0 * sinP;
+          const rz = p.sy * sinP + rz0 * cosP;
+          const persp4 = 1 / (1 - rz * 0.28);
+          let x4 = center.x + rx * rMod * persp4;
+          let y4 = center.y + ry * rMod * persp4;
+          let lum4 = clamp01((0.18 + (rz + 1) * 0.34) + pulseBoost * 0.85);
+
+          // Gentle physical attunement: sphere particles facing the resting observer lean & glow softly
+          if (b4 > 0.15 && pointer.resonance > 0.02) {
+            const dxR = pointer.sx - x4;
+            const dyR = pointer.sy - y4;
+            const dR = Math.hypot(dxR, dyR);
+            const reach = scale * 1.25;
+            if (dR < reach) {
+              const pull = Math.pow(1 - dR / reach, 1.65) * pointer.resonance;
+              x4 += (dxR / (dR + 1)) * pull * 22;
+              y4 += (dyR / (dR + 1)) * pull * 22;
+              lum4 = clamp01(lum4 + pull * 0.62);
+            }
+          }
+
+          // Blend seamlessly across all 5 states
+          const tx = x0 * b0 + x1 * b1 + x2 * b2 + x3 * b3 + x4 * b4;
+          const ty = y0 * b0 + y1 * b1 + y2 * b2 + y3 * b3 + y4 * b4;
+          const tLum = (0.48 * b0) + (lum1 * b1) + (lum2 * b2) + (lum3 * b3) + (lum4 * b4);
+
+          // Spring-damped motion for organic physical mass
+          p.x += (tx - p.x) * 0.14;
+          p.y += (ty - p.y) * 0.14;
+          p.lum += (tLum - p.lum) * 0.14;
+
+          const alpha = clamp01(0.11 + p.lum * 0.72);
+          const rad = p.size * (0.72 + p.lum * 0.55);
+
+          // Subtle warm ivory to muted dusty-carmine luminance shift
+          if (p.lum > 0.66) {
+            ctx.fillStyle = `rgba(236, 174, 182, ${alpha.toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(240, 231, 230, ${(alpha * 0.88).toFixed(3)})`;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Tactile expanding cursor ring when holding in Beat 3
+        if (pointer.hold > 0.03 && b3 > 0.2) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(232, 166, 176, ${(0.34 * pointer.hold * b3).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pointer.sx, pointer.sy, 14 + pointer.hold * 34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      /* =====================================================================
+         Beat 1 Overlay: Analytical Baseline, Extrema Rules & Perturbation Delta
+         ===================================================================== */
+      function drawOrderOverlay(center, scale, time, ptrNx, ptrStrength, opacity) {
+        ctx.save();
+        const spanX = scale * 1.38;
+        const ampY = scale * 0.88;
+
+        // Subtle baseline coordinate axis
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.08 * opacity).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(center.x - spanX, center.y);
+        ctx.lineTo(center.x + spanX, center.y);
+        ctx.stroke();
+
+        // Dashed polynomial baseline curve p(x)
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = `rgba(230, 170, 178, ${(0.2 * opacity).toFixed(3)})`;
+        ctx.beginPath();
+        for (let s = 0; s <= 60; s++) {
+          const nx = (s / 60) * 2 - 1;
+          const x = center.x + nx * spanX;
+          const y = center.y - orderBaseline(nx) * ampY;
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Detect peaks/troughs on the rigid pure rule curve vs perturbed curve
+        const samples = 110;
+        const pureVals = [];
+        const realVals = [];
+        for (let s = 0; s <= samples; s++) {
+          const nx = (s / samples) * 2 - 1;
+          const pv = orderPureWave(nx, time);
+          pureVals.push(pv);
+          realVals.push(pv + orderPerturbation(nx, ptrNx, ptrStrength, time));
+        }
+
+        // Draw subtle hairline of actual signal
+        ctx.strokeStyle = `rgba(242, 234, 233, ${(0.18 * opacity).toFixed(3)})`;
+        ctx.beginPath();
+        for (let s = 0; s <= samples; s++) {
+          const nx = (s / samples) * 2 - 1;
+          const x = center.x + nx * spanX;
+          const y = center.y - realVals[s] * ampY;
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Lock rigid rule crosshairs onto pure extrema — showing subtle delta when perturbed!
+        ctx.font = '300 9px "JetBrains Mono", monospace';
+        let pkIdx = 0;
+        for (let s = 3; s < samples - 3; s++) {
+          const isPeak = pureVals[s] > pureVals[s - 1] && pureVals[s] > pureVals[s + 1] && pureVals[s] > pureVals[s - 2] && pureVals[s] > pureVals[s + 2];
+          const isTrough = pureVals[s] < pureVals[s - 1] && pureVals[s] < pureVals[s + 1] && pureVals[s] < pureVals[s - 2] && pureVals[s] < pureVals[s + 2];
+          if (!isPeak && !isTrough) continue;
+          pkIdx++;
+
+          const nx = (s / samples) * 2 - 1;
+          const x = center.x + nx * spanX;
+          const yRule = center.y - pureVals[s] * ampY;
+          const yReal = center.y - realVals[s] * ampY;
+          const yBase = center.y - orderBaseline(nx) * ampY;
+          const drift = Math.abs(yReal - yRule);
+
+          // Stem to baseline
+          ctx.strokeStyle = `rgba(244, 224, 226, ${(0.1 * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(x, yRule);
+          ctx.lineTo(x, yBase);
+          ctx.stroke();
+
+          // If perturbed, show faint drift gap between rigid rule & displaced wave
+          if (drift > 2.5) {
+            ctx.strokeStyle = `rgba(230, 162, 172, ${(0.54 * opacity).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(x, yRule);
+            ctx.lineTo(x, yReal);
+            ctx.stroke();
+          }
+
+          // Crosshair reticle '+'
+          const crossAlpha = (drift > 3 ? 0.36 : 0.8) * opacity;
+          ctx.strokeStyle = `rgba(232, 172, 180, ${crossAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(x - 5, yRule);
+          ctx.lineTo(x + 5, yRule);
+          ctx.moveTo(x, yRule - 5);
+          ctx.lineTo(x, yRule + 5);
+          ctx.stroke();
+
+          if (pkIdx <= 4) {
+            ctx.fillStyle = `rgba(210, 180, 185, ${(0.48 * opacity).toFixed(3)})`;
+            const label = drift > 5 ? `Δ ${(drift / 10).toFixed(1)}` : (isPeak ? `pk·0${pkIdx}` : `tr·0${pkIdx}`);
+            ctx.fillText(label, x + 7, yRule + (isPeak ? -6 : 12));
+          }
+        }
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         Beat 2 Overlay: PINN Domain Boundary & CNN Oriented Tiny Detection
+         ===================================================================== */
+      function drawStructureOverlay(center, scale, time, dt, opacity) {
+        ctx.save();
+        const halfW = scale * 1.18;
+        const halfH = scale * 0.74;
+
+        // Subtle PDE domain boundary corner brackets (∂Ω)
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.12 * opacity).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        const bLen = 14;
+        const corners = [
+          [center.x - halfW, center.y - halfH, 1, 1],
+          [center.x + halfW, center.y - halfH, -1, 1],
+          [center.x - halfW, center.y + halfH, 1, -1],
+          [center.x + halfW, center.y + halfH, -1, -1]
+        ];
+        corners.forEach(([cx, cy, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + dx * bLen, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + dy * bLen);
+          ctx.stroke();
+        });
+
+        ctx.font = '300 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = `rgba(206, 176, 182, ${(0.36 * opacity).toFixed(3)})`;
+        ctx.fillText('∂Ω · MULTISCALE FIELD', center.x - halfW + 4, center.y - halfH - 8);
+
+        // Sliding CNN Receptive Field Aperture following smooth pointer
+        const lensR = Math.min(92, scale * 0.36);
+        const lx = Math.max(center.x - halfW, Math.min(center.x + halfW, pointer.sx));
+        const ly = Math.max(center.y - halfH, Math.min(center.y + halfH, pointer.sy));
+
+        // Faint 3x3 receptive kernel frame
+        ctx.strokeStyle = `rgba(232, 168, 178, ${(0.24 * opacity).toFixed(3)})`;
+        ctx.strokeRect(lx - lensR, ly - lensR, lensR * 2, lensR * 2);
+
+        // Subtle internal 3x3 receptive ticks
+        ctx.strokeStyle = `rgba(232, 168, 178, ${(0.08 * opacity).toFixed(3)})`;
+        for (let k = 1; k <= 2; k++) {
+          const offset = -lensR + (lensR * 2 * k) / 3;
+          ctx.beginPath();
+          ctx.moveTo(lx + offset, ly - lensR);
+          ctx.lineTo(lx + offset, ly + lensR);
+          ctx.moveTo(lx - lensR, ly + offset);
+          ctx.lineTo(lx + lensR, ly + offset);
+          ctx.stroke();
+        }
+
+        // Update & render tiny oriented targets; lock rotated bounding boxes inside receptive window
+        for (let m = 0; m < microTargets.length; m++) {
+          const t = microTargets[m];
+          if (!reducedMotion) {
+            t.x += t.vx * dt;
+            t.y += t.vy * dt;
+            t.angle += t.vAngle * dt;
+            if (t.x > 0.92 || t.x < -0.92) t.vx *= -1;
+            if (t.y > 0.88 || t.y < -0.88) t.vy *= -1;
+          }
+
+          const h = pdeHeight(t.x, t.y, time);
+          const sx = center.x + t.x * halfW * (1 - t.y * 0.11);
+          const sy = center.y + t.y * halfH - h * scale * 0.56;
+          const inside = Math.abs(sx - lx) < lensR && Math.abs(sy - ly) < lensR;
+          t.lock += ((inside ? 1 : 0) - t.lock) * 0.12;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(t.angle);
+
+          // The faint tiny oriented filament itself
+          ctx.strokeStyle = `rgba(244, 234, 234, ${((0.28 + t.lock * 0.65) * opacity).toFixed(3)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-t.len * 0.45, 0);
+          ctx.lineTo(t.len * 0.45, 0);
+          ctx.stroke();
+
+          // Oriented Bounding Box (OBB) locking cleanly onto micro-target
+          if (t.lock > 0.06) {
+            const bw = t.len + 7;
+            const bh = t.wid + 6;
+            ctx.strokeStyle = `rgba(232, 168, 178, ${(0.76 * t.lock * opacity).toFixed(3)})`;
+            ctx.lineWidth = 0.9;
+            ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+
+            // Orientation heading tick
+            ctx.beginPath();
+            ctx.moveTo(bw * 0.5, 0);
+            ctx.lineTo(bw * 0.5 + 4, 0);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          if (t.lock > 0.45) {
+            const deg = Math.round((((t.angle * 180) / Math.PI) % 180 + 180) % 180);
+            ctx.fillStyle = `rgba(232, 174, 182, ${(0.58 * t.lock * opacity).toFixed(3)})`;
+            ctx.fillText(`θ ${deg}°`, sx + 10, sy - 7);
+          }
+        }
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         Beat 3 Overlay: Concentric Outer Orbits & Inner Attention Chords
+         ===================================================================== */
+      function drawDepthOverlay(center, scale, time, depthFactor, opacity) {
+        ctx.save();
+
+        // Outer concentric scaffold tracks (quietly recede as depthFactor rises)
+        const outerFade = Math.max(0.06, 1 - depthFactor * 0.8);
+        for (let r = 0; r < 3; r++) {
+          const radius = (0.82 + r * 0.17 + depthFactor * 0.34) * scale;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.08 * outerFade * opacity).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(center.x, center.y, radius, radius * 0.92, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Small calm satellite node on each outer track
+          const a = time * (0.24 - r * 0.05) * (r % 2 === 0 ? 1 : -1) + r * 2.1;
+          const nx = center.x + Math.cos(a) * radius;
+          const ny = center.y + Math.sin(a) * radius * 0.92;
+          ctx.fillStyle = `rgba(220, 226, 238, ${(0.45 * outerFade * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Inner expanding Transformer Attention ring & curved Bezier attention chords
+        const innerR = (0.31 + depthFactor * 0.44) * scale;
+        const nodes = [];
+        let nearestNode = -1;
+        let minDist = Infinity;
+
+        for (let i = 0; i < ATTN_COUNT; i++) {
+          const ang = (i / ATTN_COUNT) * Math.PI * 2 + time * 0.1;
+          const x = center.x + Math.cos(ang) * innerR;
+          const y = center.y + Math.sin(ang) * innerR;
+          nodes.push({ x, y });
+          const d = Math.hypot(x - pointer.sx, y - pointer.sy);
+          if (d < minDist) {
+            minDist = d;
+            nearestNode = i;
+          }
+        }
+
+        // Subtle curved attention arcs across the inner core
+        for (let e = 0; e < attnEdges.length; e++) {
+          const edge = attnEdges[e];
+          const na = nodes[edge.a];
+          const nb = nodes[edge.b];
+          const pulse = 0.5 + 0.5 * Math.sin(time * 1.4 + edge.phase);
+          const isFocus = pointer.active && minDist < innerR * 1.4 && (edge.a === nearestNode || edge.b === nearestNode);
+          const alpha = ((0.06 + depthFactor * 0.18 + pulse * 0.08) * edge.weight + (isFocus ? 0.28 : 0)) * opacity;
+
+          ctx.strokeStyle = isFocus
+            ? `rgba(236, 174, 184, ${Math.min(0.68, alpha).toFixed(3)})`
+            : `rgba(224, 162, 172, ${Math.min(0.38, alpha).toFixed(3)})`;
+          ctx.lineWidth = isFocus ? 1.1 : 0.7;
+          ctx.beginPath();
+          ctx.moveTo(na.x, na.y);
+          ctx.quadraticCurveTo(center.x, center.y, nb.x, nb.y);
+          ctx.stroke();
+        }
+
+        // Inner semantic nodes
+        nodes.forEach((n, idx) => {
+          const isFocus = idx === nearestNode && pointer.active && minDist < innerR * 1.4;
+          ctx.fillStyle = isFocus
+            ? `rgba(244, 198, 204, ${(0.95 * opacity).toFixed(3)})`
+            : `rgba(236, 224, 226, ${((0.35 + depthFactor * 0.45) * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, isFocus ? 2.8 : 1.7 + depthFactor * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         Beat 4 Overlay: Architectural 3D World Meridians & Human Resonance
+         ===================================================================== */
+      function drawHorizonOverlay(center, scale, time, opacity) {
+        ctx.save();
+        const r = scale * 0.86;
+        const cosY = Math.cos(globeYaw), sinY = Math.sin(globeYaw);
+        const cosP = Math.cos(globePitch), sinP = Math.sin(globePitch);
+
+        // Outer architectural rim
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.1 * opacity).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 3 Delicate inclined orbital trajectory rings around the World Sphere
+        const tilts = [
+          { tiltX: 0.45, tiltZ: 0.25, rad: r * 1.16 },
+          { tiltX: -0.62, tiltZ: -0.35, rad: r * 1.24 }
+        ];
+        tilts.forEach((orb, idx) => {
+          ctx.strokeStyle = `rgba(232, 168, 178, ${(0.12 * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          const steps = 64;
+          for (let s = 0; s <= steps; s++) {
+            const a = (s / steps) * Math.PI * 2;
+            const ox = Math.cos(a) * orb.rad;
+            const oy0 = Math.sin(a) * orb.rad * Math.sin(orb.tiltX);
+            const oz0 = Math.sin(a) * orb.rad * Math.cos(orb.tiltX);
+            // Apply globe pitch/yaw subtly
+            const rx = ox * cosY - oz0 * sinY;
+            const rz0 = ox * sinY + oz0 * cosY;
+            const ry = oy0 * cosP - rz0 * sinP;
+            const px = center.x + rx;
+            const py = center.y + ry;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Orbiting state satellite along trajectory
+          const sa = time * (0.42 - idx * 0.14) + idx * 2.4;
+          const ox = Math.cos(sa) * orb.rad;
+          const oy0 = Math.sin(sa) * orb.rad * Math.sin(orb.tiltX);
+          const oz0 = Math.sin(sa) * orb.rad * Math.cos(orb.tiltX);
+          const rx = ox * cosY - oz0 * sinY;
+          const rz0 = ox * sinY + oz0 * cosY;
+          const ry = oy0 * cosP - rz0 * sinP;
+          ctx.fillStyle = `rgba(240, 190, 198, ${(0.76 * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(center.x + rx, center.y + ry, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Human Resonance: luminous silk filaments, two-way pulses, and quiet observer halo
+        const res = pointer.resonance;
+        if (pointer.active && res > 0.02) {
+          const baseAngle = Math.atan2(pointer.sy - center.y, pointer.sx - center.x);
+
+          // Soft warm luminous bloom around the resting observer cursor
+          const obsGlow = ctx.createRadialGradient(pointer.sx, pointer.sy, 0, pointer.sx, pointer.sy, 68 * (0.65 + 0.35 * res));
+          obsGlow.addColorStop(0, `rgba(238, 178, 186, ${(0.22 * res * opacity).toFixed(3)})`);
+          obsGlow.addColorStop(0.5, `rgba(218, 140, 152, ${(0.07 * res * opacity).toFixed(3)})`);
+          obsGlow.addColorStop(1, 'rgba(9, 6, 7, 0)');
+          ctx.fillStyle = obsGlow;
+          ctx.beginPath();
+          ctx.arc(pointer.sx, pointer.sy, 68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Two quiet breathing resonance rings radiating softly from the resting cursor
+          for (let k = 0; k < 2; k++) {
+            const phase = (time * 0.42 + k * 0.5) % 1;
+            const ringR = 10 + phase * 42 * (0.7 + 0.3 * res);
+            const ringAlpha = (1 - phase) * 0.32 * res * opacity;
+            ctx.strokeStyle = `rgba(236, 176, 184, ${ringAlpha.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.arc(pointer.sx, pointer.sy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Subtle center dot at the observer's presence
+          ctx.fillStyle = `rgba(246, 212, 216, ${(0.72 * res * opacity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(pointer.sx, pointer.sy, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 11 graceful silk filaments reaching between the sphere and the observer
+          const threads = 11;
+          for (let t = 0; t < threads; t++) {
+            const norm = (t - (threads - 1) / 2) / ((threads - 1) / 2);
+            const angle = baseAngle + norm * 0.62;
+            const anchorR = r * (0.64 + (1 - Math.abs(norm)) * 0.24);
+            const startX = center.x + Math.cos(angle) * anchorR;
+            const startY = center.y + Math.sin(angle) * anchorR;
+            const sway = Math.sin(time * 0.95 + t * 0.8) * 18;
+            const perpX = -Math.sin(baseAngle) * (norm * 24 + sway * 0.45);
+            const perpY = Math.cos(baseAngle) * (norm * 24 + sway * 0.45);
+            const ctrlX = (startX + pointer.sx) * 0.5 + perpX;
+            const ctrlY = (startY + pointer.sy) * 0.5 + perpY;
+
+            const centerWeight = 1 - Math.abs(norm) * 0.45;
+            const peakA = (0.18 + 0.44 * res) * centerWeight * opacity;
+            const grad = ctx.createLinearGradient(startX, startY, pointer.sx, pointer.sy);
+            grad.addColorStop(0, `rgba(234, 168, 178, ${(peakA * 0.95).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(244, 206, 212, ${(peakA * 0.72).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(234, 168, 178, ${(peakA * 0.28).toFixed(3)})`);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = (0.75 + 0.45 * centerWeight);
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, pointer.sx, pointer.sy);
+            ctx.stroke();
+
+            // Soft two-way luminous bead gliding along alternate filaments (World <-> Us)
+            if (t % 2 === 0 && res > 0.16) {
+              const rawU = (time * 0.34 + t * 0.21) % 1;
+              const u = t % 4 === 0 ? rawU : 1 - rawU;
+              const inv = 1 - u;
+              const bx = inv * inv * startX + 2 * inv * u * ctrlX + u * u * pointer.sx;
+              const by = inv * inv * startY + 2 * inv * u * ctrlY + u * u * pointer.sy;
+              const beadAlpha = Math.sin(u * Math.PI) * 0.82 * res * opacity;
+              ctx.fillStyle = `rgba(248, 220, 224, ${beadAlpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(bx, by, 1.85, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
